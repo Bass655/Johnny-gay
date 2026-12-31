@@ -118,6 +118,7 @@ async function flip(kind, s) {
 act.like = b => flip('like', b.closest('.clip')); act.save = b => flip('save', b.closest('.clip'));
 act.share = async b => {
   const c = find(b.closest('.clip').dataset.id), url = location.href.split('#')[0] + '#c-' + c.id;
+  if (window.JonApp && !window.DEMO) return window.JonApp.share(`${c.title} | ${S.app.name}`, url);
   if (navigator.share && !window.DEMO) return navigator.share({ title: `${c.title} | ${S.app.name}`, url }).catch(() => {});
   const d = sheet('แชร์ตอนนี้', `<p class="hint">คัดลอกลิงก์แล้วส่งให้เพื่อนได้เลย</p><div class="field"><input id="share-url" readonly value="${esc(url)}" aria-label="ลิงก์"></div><div class="row end"><button class="btn main" data-copy>คัดลอกลิงก์</button></div>`);
   $('[data-copy]', d).onclick = () => copy(url, $('#share-url', d));
@@ -176,7 +177,7 @@ function options() {
     ${seg('speed', 'ความเร็ว', [[.75, '0.75'], [1, 'ปกติ'], [1.25, '1.25'], [1.5, '1.5']])}${seg('order', 'ลำดับเรื่อง', [['story', 'ตามชีวิต'], ['new', 'ใหม่ล่าสุด'], ['shuffle', 'สุ่ม']])}${seg('fit', 'การวางภาพ', [['cover', 'เต็มจอ'], ['contain', 'เห็นทั้งภาพ']])}
     ${sw('captions', 'แสดงคำบรรยายใต้ชื่อตอน')}${sw('saver', 'ประหยัดเน็ต', 'โหลดเฉพาะคลิปที่กำลังดู')}</section>
   <section class="set"><h2>บัญชี</h2>${u ? link('profile', 'ข้อมูลส่วนตัว', esc([u.name, u.phone, u.email].filter(Boolean).join(' · '))) + link('password', 'เปลี่ยนรหัสผ่าน') + link('logout', 'ออกจากระบบ') + (u.role === 'admin' ? '' : link('leave', 'ลบบัญชี', 'ลบข้อมูล ถูกใจ และความคิดเห็นทั้งหมด', 'bad')) : link('auth', 'เข้าสู่ระบบหรือสมัคร', 'ตอนนี้กำลังดูแบบไม่ล็อกอิน')}</section>
-  <section class="set"><h2>ข้อมูลและความช่วยเหลือ</h2>${installEv ? link('install', 'ติดตั้งลงหน้าจอหลัก') : ''}${link('wipe', 'ล้างประวัติการดู', 'เก็บอยู่ในเครื่องนี้เท่านั้น')}${link('privacy', 'นโยบายความเป็นส่วนตัว')}${link('about', 'เกี่ยวกับ' + esc(S.app.name))}${link('defaults', 'คืนค่าตั้งต้นทั้งหมด')}</section></div>`;
+  <section class="set"><h2>ข้อมูลและความช่วยเหลือ</h2>${/Android/.test(navigator.userAgent) && !window.JonApp && !window.DEMO ? `<a class="opt" href="/nai-jon.apk" download><span>โหลดแอพ Android<small>ไฟล์ติดตั้งขนาดประมาณ 6 MB</small></span>${icon('next')}</a>` : ''}${installEv ? link('install', 'ติดตั้งลงหน้าจอหลัก') : ''}${link('wipe', 'ล้างประวัติการดู', 'เก็บอยู่ในเครื่องนี้เท่านั้น')}${link('privacy', 'นโยบายความเป็นส่วนตัว')}${link('about', 'เกี่ยวกับ' + esc(S.app.name))}${link('defaults', 'คืนค่าตั้งต้นทั้งหมด')}</section></div>`;
 }
 function redrawOptions() { const p = $('#page'), y = p.scrollTop; options(); p.scrollTop = y; }
 act.pref = b => { const { k, v } = b.dataset; setPref(k, JSON.parse(v)); redrawOptions(); $(`[data-k="${k}"][aria-pressed=true]`)?.focus({ preventScroll: true }); };

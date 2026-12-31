@@ -26,6 +26,7 @@ export function applyPrefs() {
   r.dataset.mode = prefs.theme === 'auto' ? host || (dark.matches ? 'dark' : 'light') : prefs.theme;
   r.dataset.accent = prefs.accent; r.dataset.size = prefs.size; r.classList.toggle('calm', prefs.calm);
   $('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(r).getPropertyValue('--bg').trim());
+  window.JonApp?.bars(getComputedStyle(r).getPropertyValue('--bg').trim());
 }
 dark.addEventListener('change', applyPrefs);
 new MutationObserver(applyPrefs).observe(document.documentElement, { attributeFilter: ['data-theme'] });
