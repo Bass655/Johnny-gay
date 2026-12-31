@@ -1,18 +1,21 @@
 {
   "name": "nai-jon",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "แอพเลื่อนดูอนิเมชั่นเรื่องราวชีวิตของนายจอน",
-  "engines": {
-    "node": ">=22.13"
-  },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "reset-admin": "node --disable-warning=ExperimentalWarning server.js --reset-admin",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.mjs"
   },
-  "dependencies": {
-    "nodemailer": "^11.4.1"
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_EMAIL": { "description": "อีเมลที่ใช้เข้าเป็นแอดมิน" },
+      "ADMIN_PASSWORD": { "description": "ตั้งรหัสผ่านแอดมินใหม่ อย่างน้อย 8 ตัวอักษร ห้ามใช้ค่าตัวอย่าง" }
+    }
   }
 }

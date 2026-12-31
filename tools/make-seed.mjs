@@ -1,7 +1,7 @@
 // วาดคลิปตัวอย่างทั้ง 5 ตอนใหม่: node tools/make-seed.mjs [--stills โฟลเดอร์]  (ต้องมี playwright + ffmpeg)
 import {createRequire} from 'node:module';import {spawn,execFileSync} from 'node:child_process';import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const here=path.dirname(fileURLToPath(import.meta.url)),out=path.join(here,'../seed'),FPS=24,SR=44100;
+const here=path.dirname(fileURLToPath(import.meta.url)),out=path.join(here,'../public/seed'),FPS=24,SR=44100;
 const b=await chromium.launch({args:['--allow-file-access-from-files']}),p=await b.newPage();p.on('pageerror',e=>{throw e});
 await p.goto('file://'+path.join(here,'scenes.html'));await p.evaluate(()=>document.fonts.load('500 41px NST','จอน'));
 const D=await p.evaluate('D'),names=await p.evaluate('names');

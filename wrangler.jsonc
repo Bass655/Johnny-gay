@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nai-jon",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // App = สมาชิก คลิป ความคิดเห็น การตั้งค่า, Media = ไฟล์วิดีโอและภาพปก (ทั้งคู่ใช้ได้ในแพ็กเกจฟรี)
+  "durable_objects": { "bindings": [{ "name": "APP", "class_name": "App" }, { "name": "MEDIA", "class_name": "Media" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["App", "Media"] }]
+}

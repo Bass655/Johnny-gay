@@ -1,4 +1,4 @@
-import { $, $$, esc, icon, store, S, DEF, prefs, applyPrefs, setPref, api, toast, sheet, ask, onForm, passField, num, ago, media, act } from './core.js';
+import { $, $$, esc, icon, store, S, DEF, prefs, applyPrefs, setPref, api, toast, sheet, ask, onForm, passField, num, ago, media, act, live } from './core.js';
 import { adminPage, onNotice } from './admin.js';
 
 applyPrefs();
@@ -253,10 +253,10 @@ async function loadUnread(tell) {
   try { const r = await api('GET', '/admin/overview'), old = lastNotice; S.unread = r.unread; lastNotice = r.notices[0]?.id || 0; if (tell && old !== null) { drawNav(); r.notices.filter(n => n.id > old).reverse().forEach(n => onNotice(n, view === 'admin')); } } catch {}
 }
 let es, wait, beat = 0;
-// บางเครือข่ายไม่ส่งข้อมูลสดมาให้ ถ้าเงียบเกินไปให้ถามเซิร์ฟเวอร์เองทุก 20 วินาที
-if (!window.DEMO) setInterval(() => { if (document.hidden && S.user?.role !== 'admin' || Date.now() - beat < 6e4) return; refresh(); loadUnread(true); }, 2e4);
+// บางเครือข่ายไม่ส่งข้อมูลสดมาให้ ถ้าเงียบเกินไปให้ถามเซิร์ฟเวอร์เองทุกนาที
+if (!window.DEMO) setInterval(() => { if (document.hidden && S.user?.role !== 'admin' || Date.now() - beat < 6e4) return; refresh(); loadUnread(true); }, 6e4);
 function listen() {
-  es?.close(); es = window.DEMO ? window.DEMO.events() : new EventSource('/api/events');
+  es?.close(); es = window.DEMO ? window.DEMO.events() : live();
   es.addEventListener('beat', () => beat = Date.now());
   es.addEventListener('clips', () => { clearTimeout(wait); wait = setTimeout(async () => { await refresh(); dispatchEvent(new Event('jon:clips')); }, 250); });
   es.addEventListener('notice', e => { const n = JSON.parse(e.data); if (lastNotice !== null && n.id <= lastNotice) return; lastNotice = n.id; S.unread++; drawNav(); onNotice(n, view === 'admin'); });
@@ -280,5 +280,5 @@ async function boot() {
   if (S.user?.must_change) act.password(null, null, true);
 }
 act.retry = boot; boot();
-addEventListener('jon:session', async () => { $('#toasts').replaceChildren(); $$('dialog[open]').forEach(d => d.close()); store.set('hello', 1); Object.assign(S, await api('GET', '/boot')); S.unread = 0; await loadUnread(); route(); });
+addEventListener('jon:session', async () => { $('#toasts').replaceChildren(); $$('dialog[open]').forEach(d => d.close()); store.set('hello', 1); Object.assign(S, await api('GET', '/boot')); S.unread = 0; await loadUnread(); listen(); route(); });
 if ('serviceWorker' in navigator && !window.DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -39,16 +39,40 @@ export async function api(method, path, body) {
   if (!r.ok) throw Object.assign(new Error(j?.error || 'ระบบขัดข้อง กรุณาลองใหม่'), { status: r.status });
   return j;
 }
-export function putFile(path, file, progress = () => {}) {
-  if (window.DEMO) return window.DEMO.put(path, file, progress);
+function put1(path, file, progress = () => {}) {
   return new Promise((ok, no) => {
     const x = new XMLHttpRequest();
     x.open('PUT', '/api' + path); x.setRequestHeader('x-jon', '1');
     x.upload.onprogress = e => progress(e.loaded / e.total);
-    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {} x.status < 300 ? ok(j) : no(new Error(j.error || (x.status === 413 ? 'ไฟล์ใหญ่เกินที่เซิร์ฟเวอร์รับได้' : 'อัพโหลดไม่สำเร็จ'))); };
+    x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch {} x.status < 300 ? ok(j) : no(Object.assign(new Error(j.error || 'อัพโหลดไม่สำเร็จ'), { status: x.status })); };
     x.onerror = () => no(new Error('การเชื่อมต่อหลุดระหว่างอัพโหลด'));
     x.send(file);
   });
+}
+export const putFile = (path, file, prog) => window.DEMO ? window.DEMO.put(path, file, prog) : put1(path, file, prog);
+const CHUNK = 4 * 1048576;
+/** ส่งวิดีโอทีละ 4 MB ถ้าเน็ตหลุดจะลองท่อนเดิมซ้ำเอง */
+export async function putVideo(id, file, prog = () => {}) {
+  if (window.DEMO) return window.DEMO.put(`/admin/clips/${id}/video`, file, prog);
+  let name = '';
+  for (let at = 0; at < file.size; at += CHUNK) {
+    const part = file.slice(at, at + CHUNK);
+    for (let go = 0; ; go++) try {
+      ({ name } = await put1(`/admin/clips/${id}/video?at=${at}&size=${file.size}${name && '&name=' + name}`, part, x => prog((at + x * part.size) / file.size))); break;
+    } catch (e) { if (go > 3 || e.status && e.status < 500 || e.status === 507) throw e; await new Promise(r => setTimeout(r, 1000 * 2 ** go)); }
+  }
+  await api('POST', `/admin/clips/${id}/finish`, { name });
+}
+/** ช่องรับข้อมูลสด ต่อใหม่เองเมื่อหลุด */
+export function live() {
+  const bus = new EventTarget(); let ws, t, n = 0, dead = false;
+  const open = () => {
+    ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/live');
+    ws.onmessage = e => { n = 0; const m = JSON.parse(e.data); bus.dispatchEvent(new MessageEvent(m.event, { data: JSON.stringify(m.data ?? null) })); };
+    ws.onclose = () => { if (!dead) t = setTimeout(open, Math.min(6e4, 1500 * 2 ** n++)); };
+  };
+  const ping = setInterval(() => ws.readyState === 1 && ws.send('ping'), 25e3); open();
+  return { addEventListener: (k, f) => bus.addEventListener(k, f), close() { dead = true; clearTimeout(t); clearInterval(ping); ws.close(); } };
 }
 
 export function toast(msg, ms = 3400) {

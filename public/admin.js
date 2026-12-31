@@ -1,4 +1,4 @@
-import { $, $$, esc, icon, S, api, putFile, toast, sheet, ask, onForm, num, ago, media, act } from './core.js';
+import { $, $$, esc, icon, S, api, putFile, putVideo, toast, sheet, ask, onForm, num, ago, media, act } from './core.js';
 import { drawNav, refresh, copy } from './app.js';
 
 let tab = 'news', info = {}, clips = [], people = [];
@@ -15,7 +15,7 @@ const contact = p => [p.phone && `<a href="tel:${esc(p.phone)}">${esc(p.phone)}<
 async function news() {
   info = await api('GET', '/admin/overview'); if (!on('news')) return;
   const s = info.stats, ask1 = 'Notification' in window && !window.DEMO && Notification.permission === 'default';
-  $('#panel').innerHTML = `<div class="nums">${[[s.members, 'สมาชิกทั้งหมด'], [s.week, 'สมัครใน 7 วัน'], [s.clips, 'คลิป'], [s.views, 'ยอดดู'], [s.likes, 'ถูกใจ']].map(([n, l]) => `<div><b>${num(n)}</b><span>${l}</span></div>`).join('')}</div>
+  $('#panel').innerHTML = `<div class="nums">${[[s.members, 'สมาชิกทั้งหมด'], [s.week, 'สมัครใน 7 วัน'], [s.clips, 'คลิป'], [s.views, 'ยอดดู'], [s.likes, 'ถูกใจ'], ...(info.totalMB ? [[Math.round(info.usedMB / info.totalMB * 100), '% พื้นที่ที่ใช้']] : [])].map(([n, l]) => `<div><b>${num(n)}</b><span>${l}</span></div>`).join('')}</div>
   <div class="top" style="margin-top:20px"><h2>การแจ้งเตือน</h2>${ask1 ? `<button class="btn small" data-act="allow">${icon('bell')}เปิดแจ้งเตือนบนเครื่องนี้</button>` : ''}</div>
   <div class="list">${info.notices.map(n => `<article><div class="body"><h3>${n.type === 'signup' ? 'สมาชิกใหม่' : 'ขอรีเซ็ตรหัสผ่าน'}: ${esc(n.body.name)}</h3><p>${contact(n.body)}</p><p>${esc(n.body.code)} · ${n.read ? '' : '<span class="new">ใหม่</span> · '}${ago(n.created_at)}</p></div>${n.type === 'reset' ? `<button class="btn small" data-act="mreset" data-id="${n.user_id}" data-name="${esc(n.body.name)}">ตั้งรหัสใหม่</button>` : ''}</article>`).join('') || '<div class="empty"><h3>ยังไม่มีผู้สมัคร</h3><p>เมื่อมีคนสมัคร ชื่อ เบอร์ และอีเมลจะขึ้นตรงนี้ทันที</p></div>'}</div>`;
   if (info.unread) { await api('POST', '/admin/notices/read', {}); S.unread = 0; drawNav(); }
@@ -32,7 +32,7 @@ export function onNotice(n, here) {
 /* คลิป */
 async function clipTab() { clips = await api('GET', '/admin/clips'); if (on('clips')) drawClips(); }
 function drawClips() {
-  $('#panel').innerHTML = (clips.some(c => c.sample) ? '<p class="note">คลิปที่มีป้าย "ตัวอย่าง" ใส่มาให้เห็นหน้าตาแอพ แก้ไข เปลี่ยนวิดีโอ หรือลบได้ตามต้องการ</p>' : '') + `<div class="list">${clips.map((c, i) => `<article data-id="${c.id}">${c.poster ? `<img class="thumb" src="${esc(media(c.poster))}" alt="">` : '<span class="thumb"></span>'}<div class="body"><h3>${esc(c.title)}${c.sample ? '<span class="tag">ตัวอย่าง</span>' : ''}${c.status === 'hidden' ? '<span class="tag">ซ่อนอยู่</span>' : ''}${c.state === 'processing' ? '<span class="tag">กำลังแปลงไฟล์</span>' : c.state === 'failed' ? '<span class="tag bad">ไฟล์มีปัญหา ลองเปลี่ยนวิดีโอ</span>' : ''}</h3><p>${esc(c.category || 'ไม่มีหมวด')}</p><p>ดู ${num(c.views)} · ถูกใจ ${num(c.likes)} · ความคิดเห็น ${num(c.comments)}</p></div>
+  $('#panel').innerHTML = (clips.some(c => c.sample) ? '<p class="note">คลิปที่มีป้าย "ตัวอย่าง" ใส่มาให้เห็นหน้าตาแอพ แก้ไข เปลี่ยนวิดีโอ หรือลบได้ตามต้องการ</p>' : '') + `<div class="list">${clips.map((c, i) => `<article data-id="${c.id}">${c.poster ? `<img class="thumb" src="${esc(media(c.poster))}" alt="">` : '<span class="thumb"></span>'}<div class="body"><h3>${esc(c.title)}${c.sample ? '<span class="tag">ตัวอย่าง</span>' : ''}${c.status === 'hidden' ? '<span class="tag">ซ่อนอยู่</span>' : ''}</h3><p>${esc(c.category || 'ไม่มีหมวด')}</p><p>ดู ${num(c.views)} · ถูกใจ ${num(c.likes)} · ความคิดเห็น ${num(c.comments)}</p></div>
     <div class="tools"><button class="icon" data-act="cmove" data-v="-1" aria-label="เลื่อนขึ้น" ${i ? '' : 'disabled'}>${icon('up')}</button><button class="icon" data-act="cmove" data-v="1" aria-label="เลื่อนลง" ${i < clips.length - 1 ? '' : 'disabled'}>${icon('down')}</button><button class="icon" data-act="chide" aria-label="${c.status === 'hidden' ? 'เผยแพร่' : 'ซ่อน'}" title="${c.status === 'hidden' ? 'เผยแพร่' : 'ซ่อน'}">${icon(c.status === 'hidden' ? 'shut' : 'eye')}</button><button class="icon" data-act="cedit" aria-label="แก้ไข">${icon('edit')}</button><button class="icon" data-act="cdel" aria-label="ลบ">${icon('trash')}</button></div></article>`).join('') || '<div class="empty"><h3>ยังไม่มีคลิป</h3><button class="btn main" data-act="upload">อัพโหลดคลิปแรก</button></div>'}</div>`;
 }
 addEventListener('jon:clips', () => { if (on('clips') && !$('dialog[open]')) clipTab().catch(() => {}); });
@@ -49,7 +49,7 @@ act.cedit = b => {
   onForm($('form', d), async v => {
     const f = $('#e-video', d).files[0], p = $('#e-poster', d).files[0], bar = $('.bar', d); d.dataset.lock = 1;
     try {
-      if (f) { bar.hidden = false; await sendVideo(c.id, f, (await shot(f)).blob, x => $('i', bar).style.width = x * 100 + '%'); }
+      if (f) { bar.hidden = false; await sendVideo(c.id, f, (await shot(f)).blob, (t, x) => { $('i', bar).style.width = x * 100 + '%'; $('.err', d).textContent = `กำลัง${t} ${x * 100 | 0}% อย่าเพิ่งปิดหน้านี้`; }); $('.err', d).textContent = ''; }
       if (p) await putFile(`/admin/clips/${c.id}/poster`, p);
       await api('PATCH', '/admin/clips/' + c.id, { ...v, status: v.pub ? 'published' : 'hidden' });
     } finally { delete d.dataset.lock; }
@@ -68,20 +68,39 @@ function shot(file) { // ดึงภาพปกจากวิดีโอใ�
     v.src = url;
   });
 }
-async function sendVideo(id, file, poster, prog) {
-  await putFile(`/admin/clips/${id}/video`, file, prog);
-  if (poster) await putFile(`/admin/clips/${id}/poster`, poster);
-  await api('POST', `/admin/clips/${id}/finish`, {});
+/** ย่อและแปลงเป็น MP4 (H.264) ในเครื่องนี้ก่อนส่ง เพื่อให้เล่นได้ทุกเครื่องและประหยัดพื้นที่ */
+async function prepare(file, prog) {
+  if (window.DEMO) return file;
+  const M = await import('./vendor/mediabunny.js').catch(() => { throw new Error('โหลดตัวแปลงคลิปไม่ได้ กรุณาลองใหม่'); });
+  const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS }); let ok = false;
+  try {
+    const v = await input.getPrimaryVideoTrack(), au = await input.getPrimaryAudioTrack(); if (!v) throw new Error('ไม่พบภาพในไฟล์นี้');
+    const w = await v.getDisplayWidth(), h = await v.getDisplayHeight(), k = Math.min(1, 1080 / Math.min(w, h), 1920 / Math.max(w, h)), secs = await input.computeDuration();
+    ok = await v.getCodec() === 'avc' && (!au || ['aac', 'mp3'].includes(await au.getCodec())) && /mp4|quicktime/i.test(await input.getMimeType());
+    if (ok && k === 1 && file.size * 8 / secs < 5e6) return file; // พร้อมใช้อยู่แล้ว ไม่ต้องแปลงให้เสียความคมชัด
+    const even = n => Math.max(2, Math.round(n * k / 2) * 2), output = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() });
+    const c = await M.Conversion.init({ input, output, tracks: 'primary', video: { width: even(w), height: even(h), fit: 'fill', codec: 'avc', bitrate: 3.5e6, keyFrameInterval: 2, forceTranscode: true }, audio: au && await au.getCodec() !== 'aac' && await M.canEncodeAudio('aac') ? { codec: 'aac', bitrate: 128e3 } : {} }); // เสียง AAC คัดลอกได้เลย
+    if (!c.isValid || !c.utilizedTracks.some(t => t.type === 'video') || au && !c.utilizedTracks.some(t => t.type === 'audio')) throw new Error('แปลงไม่ได้');
+    c.onProgress = prog; await c.execute(); const out = new Blob([output.target.buffer], { type: 'video/mp4' });
+    return ok && out.size >= file.size ? file : out;
+  } catch (e) {
+    if (ok) return file; console.warn(e); throw new Error('เครื่องนี้แปลงคลิปนี้ไม่ได้ ลองใช้ Chrome รุ่นล่าสุด หรือบันทึกคลิปเป็น MP4 (H.264) ก่อน');
+  } finally { input.dispose?.(); }
+}
+async function sendVideo(id, file, poster, prog) { // prog(ขั้น, 0-1)
+  const f = await prepare(file, x => prog('แปลงคลิป', x)); if (f.size > (info.maxMB || 200) * 1048576) throw new Error(`คลิปยาวเกินไป หลังแปลงแล้วยังใหญ่เกิน ${info.maxMB || 200} MB`);
+  await putVideo(id, f, x => prog('ส่งคลิป', x));
+  if (poster) await putFile(`/admin/clips/${id}/poster`, poster).catch(() => toast('คลิปขึ้นแล้ว แต่ภาพปกส่งไม่สำเร็จ เพิ่มได้ที่ปุ่มแก้ไข'));
 }
 act.upload = async () => {
-  if (!info.maxMB) try { info = await api('GET', '/admin/overview'); } catch {}
+  try { info = await api('GET', '/admin/overview'); } catch {}
   $$('.clip video').forEach(v => v.pause());
   const q = []; let n = 0, busy = false;
-  const d = sheet('อัพโหลดคลิป', `<label class="drop">${icon('upload')}<b>เลือกคลิปจากเครื่อง</b><span class="hint">เลือกได้หลายไฟล์พร้อมกัน แนวตั้ง 9:16 สวยที่สุด<br>MP4, MOV หรือ WebM ไม่เกิน ${info.maxMB || 500} MB ต่อไฟล์</span><input id="u-files" type="file" accept="video/*,.mp4,.mov,.webm" multiple></label>${info.convert === false ? '<p class="note">เซิร์ฟเวอร์นี้ไม่มี ffmpeg จึงแปลงไฟล์ให้ไม่ได้ แนะนำให้ใช้ MP4 (H.264) เพื่อให้เล่นได้ทุกเครื่อง</p>' : ''}<form><div class="ups"></div><div class="send" hidden><label class="opt"><span>เผยแพร่ทันที<small>ปิดไว้ถ้าอยากเก็บเป็นฉบับร่างก่อน</small></span><input class="sw" type="checkbox" role="switch" id="u-pub" checked></label><p class="err" role="alert"></p><div class="row end"><button class="btn main" type="submit">อัพโหลด</button></div></div></form>`, 'big');
+  const d = sheet('อัพโหลดคลิป', `<label class="drop">${icon('upload')}<b>เลือกคลิปจากเครื่อง</b><span class="hint">เลือกได้หลายไฟล์พร้อมกัน แนวตั้ง 9:16 สวยที่สุด<br>ระบบย่อและแปลงคลิปให้ในเครื่องนี้ก่อนส่ง${info.totalMB ? `<br>ใช้พื้นที่ไป ${info.usedMB | 0} จาก ${info.totalMB} MB` : ''}</span><input id="u-files" type="file" accept="video/*,.mp4,.mov,.webm" multiple></label><form><div class="ups"></div><div class="send" hidden><label class="opt"><span>เผยแพร่ทันที<small>ปิดไว้ถ้าอยากเก็บเป็นฉบับร่างก่อน</small></span><input class="sw" type="checkbox" role="switch" id="u-pub" checked></label><p class="err" role="alert"></p><div class="row end"><button class="btn main" type="submit">อัพโหลด</button></div></div></form>`, 'big');
   const drop = $('.drop', d), warn = e => e.preventDefault();
   const add = files => { for (const f of files) {
     if (!/^video\//.test(f.type) && !/\.(mp4|mov|webm|m4v)$/i.test(f.name)) { toast(`${f.name} ไม่ใช่วิดีโอ`); continue; }
-    if (f.size > (info.maxMB || 500) * 1048576) { toast(`${f.name} ใหญ่เกินกำหนด`); continue; }
+    if (f.size > 2e9) { toast(`${f.name} ใหญ่เกินกำหนด`); continue; }
     const k = ++n, el = document.createElement('div'), it = { f, el, thumb: shot(f) }; q.push(it); el.className = 'up';
     el.innerHTML = `<span class="ph"></span><div><div class="field"><label for="u-t${k}">ชื่อตอน</label><input id="u-t${k}" data-k="title" maxlength="100" value="${esc(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 100))}"></div><div class="field"><label for="u-c${k}">ช่วงชีวิต</label>${catSel('u-c' + k, S.app.categories[0])}</div><div class="field"><label for="u-d${k}">คำบรรยาย</label><textarea id="u-d${k}" data-k="description" rows="2" maxlength="1000"></textarea></div><div class="bar" hidden><i></i></div><div class="row" style="justify-content:space-between"><small class="hint st">${(f.size / 1048576).toFixed(1)} MB</small><button type="button" class="link rm">เอาออก</button></div></div>`;
     $('.rm', el).onclick = () => { q.splice(q.indexOf(it), 1); el.remove(); $('.send', d).hidden = !q.length; };
@@ -92,15 +111,15 @@ act.upload = async () => {
   onForm($('form', d), async () => {
     for (const { el } of q) if (!$('[data-k=title]', el).value.trim()) { $('[data-k=title]', el).focus(); throw new Error('กรุณาตั้งชื่อตอนให้ครบทุกคลิป'); }
     busy = true; d.dataset.lock = 1; addEventListener('beforeunload', warn); $('[data-act=close]', d).disabled = drop.hidden = true;
-    let good = 0; const total = q.length;
+    let good = 0; const total = q.length, awake = await navigator.wakeLock?.request('screen').catch(() => null); // กันจอดับระหว่างแปลงและส่ง
     try { for (const it of [...q]) {
       const { el, f } = it, st = $('.st', el), bar = $('.bar', el); $('.rm', el).hidden = true; bar.hidden = false; el.scrollIntoView({ block: 'nearest' }); let id;
       try {
         ({ id } = await api('POST', '/admin/clips', { title: $('[data-k=title]', el).value, description: $('[data-k=description]', el).value, category: $('select', el).value, status: $('#u-pub', d).checked ? 'published' : 'hidden' }));
-        await sendVideo(id, f, (await it.thumb).blob, x => { $('i', bar).style.width = x * 100 + '%'; st.textContent = x < 1 ? `กำลังส่ง ${x * 100 | 0}%` : 'กำลังบันทึก'; });
+        await sendVideo(id, f, (await it.thumb).blob, (t, x) => { $('i', bar).style.width = x * 100 + '%'; st.textContent = `กำลัง${t} ${x * 100 | 0}% อย่าเพิ่งปิดหน้านี้`; });
         good++; q.splice(q.indexOf(it), 1); el.remove();
       } catch (e) { if (id) api('DELETE', '/admin/clips/' + id).catch(() => {}); st.textContent = e.message; $('i', bar).style.width = 0; $('.rm', el).hidden = false; }
-    } } finally { busy = false; delete d.dataset.lock; removeEventListener('beforeunload', warn); $('[data-act=close]', d).disabled = drop.hidden = false; }
+    } } finally { busy = false; awake?.release(); delete d.dataset.lock; removeEventListener('beforeunload', warn); $('[data-act=close]', d).disabled = drop.hidden = false; }
     if (good < total) throw new Error(`สำเร็จ ${good} จาก ${total} คลิป กดอัพโหลดอีกครั้งเพื่อลองที่เหลือ`);
     d.close(); toast(`อัพโหลดแล้ว ${good} คลิป`); tab = 'clips'; location.hash === '#admin' ? adminPage() : location.hash = 'admin'; refresh();
   });
@@ -132,9 +151,8 @@ async function appTab() {
   <div class="field"><label for="s-cats">ช่วงชีวิต (หมวดคลิป)</label><textarea id="s-cats" name="categories" rows="6">${esc(a.categories.join('\n'))}</textarea><small>หนึ่งบรรทัดต่อหนึ่งช่วง เรียงตามลำดับชีวิต</small></div><label class="opt"><span>เปิดให้แสดงความคิดเห็น</span><input class="sw" type="checkbox" role="switch" id="s-comments" name="comments" ${a.comments ? 'checked' : ''}></label><p class="err" role="alert"></p><div class="row end"><button class="btn main" type="submit">บันทึกข้อมูลแอพ</button></div></form>
   <form id="fn" class="set"><h2>ส่งแจ้งเตือนไปนอกแอพ</h2><p class="hint">ทุกครั้งที่มีผู้สมัคร จะส่งชื่อ เบอร์ อีเมล และรหัสสมาชิกให้คุณ แม้ไม่ได้เปิดแอพอยู่</p>
   <details ${n.hasTelegram ? 'open' : ''}><summary>Telegram ${n.hasTelegram ? '<span class="tag">ตั้งค่าแล้ว</span>' : ''}</summary><div><ol class="guide"><li>ใน Telegram คุยกับ @BotFather พิมพ์ /newbot แล้วคัดลอก Token มาใส่</li><li>เปิดแชตกับบอทที่สร้าง แล้วกด Start</li><li>คุยกับ @userinfobot เพื่อดูเลข Id ของคุณ แล้วใส่ในช่อง Chat ID</li></ol>${f('telegramToken', 'Bot Token', '', `type="password" autocomplete="off" placeholder="${n.hasTelegram ? 'บันทึกไว้แล้ว เว้นว่างเพื่อใช้ค่าเดิม' : ''}"`)}${f('telegramChat', 'Chat ID', n.telegramChat, 'autocomplete="off"')}${n.hasTelegram ? '<label class="check"><input type="checkbox" id="s-ct" name="clearTelegram">เลิกใช้และลบ Token</label>' : ''}</div></details>
-  <details ${n.hasSmtp ? 'open' : ''}><summary>อีเมล ${n.hasSmtp ? '<span class="tag">ตั้งค่าแล้ว</span>' : ''}</summary><div><p class="hint">ถ้าใช้ Gmail ให้เปิดการยืนยันสองขั้นตอน แล้วสร้าง "รหัสผ่านแอป" 16 ตัวที่ myaccount.google.com/apppasswords อย่าใช้รหัสผ่าน Gmail จริง</p>${f('smtpUser', 'อีเมลผู้ส่ง', n.smtpUser, 'type="email" autocomplete="off"')}${f('smtpPass', 'รหัสผ่านแอป', '', `type="password" autocomplete="off" placeholder="${n.hasSmtp ? 'บันทึกไว้แล้ว เว้นว่างเพื่อใช้ค่าเดิม' : ''}"`)}${f('emailTo', 'ส่งถึง', n.emailTo, 'type="email" placeholder="เว้นว่างเพื่อส่งถึงอีเมลแอดมิน"')}${f('smtpHost', 'เซิร์ฟเวอร์', n.smtpHost)}${f('smtpPort', 'พอร์ต', n.smtpPort, 'inputmode="numeric"')}${n.hasSmtp ? '<label class="check"><input type="checkbox" id="s-cs" name="clearSmtp">เลิกใช้และลบรหัส</label>' : ''}</div></details>
   <p class="err" role="alert"></p><div class="row end"><button class="btn" type="button" data-act="ntest">ส่งข้อความทดสอบ</button><button class="btn main" type="submit">บันทึกการแจ้งเตือน</button></div></form></div>`;
   onForm($('#fa'), async v => { const r = await api('PUT', '/admin/settings', { app: { ...v, categories: v.categories.split('\n'), comments: !!v.comments } }); S.app = r.app; drawNav(); toast('บันทึกแล้ว ผู้ชมเห็นทันที'); });
   onForm($('#fn'), async v => { await api('PUT', '/admin/settings', { notify: v }); toast('บันทึกแล้ว ลองกดส่งข้อความทดสอบ'); await appTab(); });
 }
-act.ntest = async b => { b.disabled = true; try { const r = await api('POST', '/admin/settings/test', {}); toast(Object.entries(r).map(([k, v]) => `${k === 'email' ? 'อีเมล' : 'Telegram'}: ${v === 'ok' ? 'ส่งสำเร็จ' : v}`).join('\n'), 7000); } catch (e) { toast(e.message); } b.disabled = false; };
+act.ntest = async b => { b.disabled = true; try { const r = await api('POST', '/admin/settings/test', {}); toast(r.telegram === 'ok' ? 'ส่งเข้า Telegram สำเร็จ' : 'Telegram: ' + r.telegram, 7000); } catch (e) { toast(e.message); } b.disabled = false; };

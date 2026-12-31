@@ -1,7 +1,7 @@
 #!/bin/sh
 # ประกอบหน้าทดลอง (ไม่มีเซิร์ฟเวอร์) ลงโฟลเดอร์ที่ระบุ
 set -e; cd "$(dirname "$0")/.."; O=$1; mkdir -p "$O/fonts" "$O/media"
-cp public/app.js public/admin.js public/core.js public/style.css "$O/"; cp public/fonts/* "$O/fonts/"; cp seed/*.mp4 seed/*.jpg "$O/media/"; cp demo/demo.js "$O/"
+cp public/app.js public/admin.js public/core.js public/style.css "$O/"; cp public/fonts/* "$O/fonts/"; cp public/seed/* "$O/media/"; cp demo/demo.js "$O/"
 python3 - "$O" <<'P'
 import sys,re
 s=open('public/index.html').read()
