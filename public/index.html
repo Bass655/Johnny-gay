@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>นายจอน</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="อนิเมชั่นสั้นที่เล่าชีวิตของนายจอนทีละช่วง เลื่อนดูได้เลยโดยไม่ต้องสมัคร">
+<meta name="theme-color" content="#fdfbfb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="fonts/sans-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <nav id="nav" aria-label="เมนูหลัก"></nav>
+  <main id="main" tabindex="-1">
+    <div id="feed" class="view" hidden></div>
+    <div id="page" class="view" hidden></div>
+    <p id="boot">กำลังเปิดเรื่องของจอน</p>
+  </main>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "nai-jon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "แอพเลื่อนดูอนิเมชั่นเรื่องราวชีวิตของนายจอน",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "reset-admin": "node --disable-warning=ExperimentalWarning server.js --reset-admin",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^11.4.1"
+  }
+}
